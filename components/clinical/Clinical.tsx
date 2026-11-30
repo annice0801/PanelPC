@@ -95,7 +95,7 @@ export default function Clinical() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (!ready.current) return;
+    if (!ready.current || !d.canWrite) return;
     const changed = beds.filter((b) => saved.current[b.id] !== JSON.stringify(b));
     if (!changed.length) return;
     const t = setTimeout(() => {
@@ -130,6 +130,7 @@ export default function Clinical() {
   const addNote = (m: string, tone?: NoteEntry["tone"]) => {
     const entry = { t: d.clock, m: `${m} · ${d.nurse.id}`, tone };
     setNotes((n) => ({ ...n, [sel]: [entry, ...(n[sel] ?? [])] }));
+    if (!d.canWrite) return; // 訪客：只在畫面上顯示，不寫入資料庫
     d.setSync("saving");
     fetch("/api/notes", {
       method: "POST",

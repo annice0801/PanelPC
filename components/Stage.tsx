@@ -276,8 +276,10 @@ function DemoBar() {
       </Btn>
       <Btn onClick={() => d.ringCall("802-1")}>802-1 床呼叫鈴</Btn>
       <Btn onClick={() => d.skip(60)}>快轉 1 分鐘</Btn>
+      <AccountBtn />
       <Btn
         onClick={async () => {
+          if (!d.canWrite) return window.alert("需以有寫入權限的帳號登入才能重置資料");
           if (!window.confirm("重置示範資料？病人與用藥會回到初始狀態（已寫入的護理與稽核紀錄會保留在資料庫，但不再顯示）")) return;
           await fetch("/api/ward", { method: "POST" }).catch(() => {});
           window.location.reload();
@@ -413,7 +415,8 @@ function Demo({ children, onClick }: { children: React.ReactNode; onClick: () =>
 }
 
 function SyncBadge() {
-  const { sync } = useDevice();
+  const { sync, canWrite, accountReady } = useDevice();
+  if (accountReady && !canWrite && sync !== "offline") return <span className="text-amber-300">◌ 訪客模式：不存檔</span>;
   const M = {
     loading: ["text-slate-400", "○ 讀取資料庫…"],
     saved: ["text-emerald-400", "● 已存檔"],
@@ -422,4 +425,37 @@ function SyncBadge() {
   } as const;
   const [c, t] = M[sync];
   return <span className={c}>{t}</span>;
+}
+
+/** 存檔權限登入（Google）：與機台上的護理師換班身分是兩回事 */
+function AccountBtn() {
+  const d = useDevice();
+  const [err] = useState(() =>
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("login_error"),
+  );
+  if (!d.accountReady) return null;
+  if (!d.account)
+    return (
+      <a
+        href="/api/auth/google"
+        title={err ? `上次登入失敗：${err}` : "登入後才會寫入資料庫"}
+        className="shrink-0 rounded-lg border border-emerald-400/50 bg-emerald-500/10 px-3 py-2 text-[14px] text-emerald-200 hover:bg-emerald-500/20"
+      >
+        {err ? "⚠ 登入失敗，重試" : "Google 登入（存檔）"}
+      </a>
+    );
+  return (
+    <button
+      onClick={async () => {
+        await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+        window.location.reload();
+      }}
+      title={d.account.email}
+      className={`shrink-0 rounded-lg border px-3 py-2 text-[14px] ${
+        d.account.canWrite ? "border-emerald-400/40 text-emerald-200" : "border-amber-400/40 text-amber-200"
+      } hover:bg-white/10`}
+    >
+      {d.account.name || d.account.email}（{d.account.canWrite ? "可存檔" : "唯讀"}）· 登出
+    </button>
+  );
 }

@@ -41,6 +41,7 @@ export const ROSTER: Record<string, Nurse> = {
   N1052: { id: "N1052", name: "黃護理師" },
 };
 export type Sync = "loading" | "saved" | "saving" | "offline";
+export type Account = { email: string; name: string; picture: string; canWrite: boolean } | null;
 export type Reassess = { id: number; bed: string; due: number; label: string };
 
 /** PRD 參數 */
@@ -97,6 +98,9 @@ type Ctx = {
   demoNoAnswer: () => void;
   demoPhoneFail: () => void;
   closePage: () => void;
+  account: Account;
+  accountReady: boolean;
+  canWrite: boolean;
   sync: Sync;
   setSync: (s: Sync) => void;
   nurse: Nurse;
@@ -133,6 +137,8 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
   const [nurse, setNurseS] = useState<Nurse>(ROSTER.N1023);
   const [shiftOpen, setShiftOpen] = useState(false);
   const [sync, setSync] = useState<Sync>("loading");
+  const [account, setAccount] = useState<Account>(null);
+  const [accountReady, setAccountReady] = useState(false);
 
   const R = useRef({
     start: 0,
@@ -146,6 +152,7 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
     page: null as Page | null,
     lastPaged: {} as Record<string, number>,
     nurse: ROSTER.N1023 as Nurse,
+    canWrite: false,
   });
   const who = () => `${R.current.nurse.id} ${R.current.nurse.name}`;
 
@@ -155,7 +162,8 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
     R.current.seq += 1;
     const ev = { id: R.current.seq, t: clockAt(sec()), m, tone };
     setEvents((e) => [ev, ...e].slice(0, 60));
-    // 稽核紀錄寫入資料庫（失敗不影響臨床操作）
+    // 稽核紀錄寫入資料庫（僅有寫入權限的登入者；失敗不影響臨床操作）
+    if (!R.current.canWrite) return;
     fetch("/api/audit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -190,6 +198,22 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
     log(`二線亦未接 → 啟動快速反應小組（RRT）廣播至 ${p.bed} 床，並通知護理長`, "red");
     return { ...p, stage: "rrt" };
   };
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((j: { user: Account }) => {
+        if (!alive) return;
+        R.current.canWrite = !!j.user?.canWrite;
+        setAccount(j.user);
+      })
+      .catch(() => {})
+      .finally(() => alive && setAccountReady(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     R.current.start = performance.now();
@@ -424,6 +448,9 @@ export function DeviceProvider({ children }: { children: ReactNode }) {
     demoNoAnswer,
     demoPhoneFail,
     closePage,
+    account,
+    accountReady,
+    canWrite: !!account?.canWrite,
     sync,
     setSync,
     nurse,

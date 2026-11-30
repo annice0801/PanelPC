@@ -1,9 +1,12 @@
 import type { NextRequest } from "next/server";
+import { denyUnlessWriter } from "@/lib/auth";
 import { COL, getDb } from "@/lib/mongo";
 import { BED_IDS, type Bed } from "@/lib/ward";
 
 /** 更新一床的病人資料（生命徵象、隔離、用藥與給藥狀態） */
 export async function PUT(req: NextRequest, ctx: RouteContext<"/api/beds/[id]">) {
+  const deny = await denyUnlessWriter();
+  if (deny) return deny;
   const { id } = await ctx.params;
   if (!BED_IDS.includes(id)) return Response.json({ error: "未知床號" }, { status: 404 });
   const body = (await req.json().catch(() => null)) as Bed | null;
