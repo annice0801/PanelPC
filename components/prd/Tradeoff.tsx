@@ -154,7 +154,7 @@ export default function Tradeoff() {
                 <span className="font-mono text-lg text-white">${BASE_COST}</span>
               </div>
               <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
-                <span>35% 紅線上限 = $1,150 × 0.65</span>
+                <span>35% 紅線上限 = 通路價 $1,150 × 0.65</span>
                 <span className="font-mono">$747.5</span>
               </div>
               <div className="mt-1 flex items-center justify-between text-xs text-slate-500">
@@ -201,7 +201,7 @@ export default function Tradeoff() {
               </div>
               <div className="mt-auto rounded-lg bg-black/30 p-3">
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <Stat k="成交價" v={`$${price.toFixed(0)}`} />
+                  <Stat k="通路成交價" v={`$${price.toFixed(0)}`} />
                   <Stat k="COGS" v={`$${cost}`} />
                   <Stat k="毛利" v={`$${(price - cost).toFixed(0)}`} />
                 </div>

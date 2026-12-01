@@ -165,6 +165,12 @@ export default function Clinical() {
     <div className={`relative flex h-full flex-col ${T.bg} transition-colors duration-700`}>
       {d.alarm && <AlarmBanner onAssess={(b) => { setSel(b); setAssess(b); }} />}
 
+      {/* 系統定位與免責說明 */}
+      <div className={`flex h-[30px] shrink-0 items-center border-b px-5 text-[13px] ${T.divider} ${T.sub}`}>
+        ※ 本畫面為醫院 NIS 護理資訊系統之終端顯示介面（透過 HL7/FHIR 接收中央系統彙整資訊），MedTouch-215
+        作為硬體執行載體，不直接連接生理感測導線，符合 Class I / IEC 60601-1 醫療資訊設備規範。
+      </div>
+
       {/* 接下來 30 分鐘 */}
       <div className={`flex h-[68px] shrink-0 items-center gap-3 border-b px-5 ${T.divider}`}>
         <span className={`shrink-0 text-[17px] font-semibold ${T.strong}`}>接下來 30 分鐘</span>
@@ -187,14 +193,6 @@ export default function Clinical() {
             </button>
           ))}
         </div>
-        <span
-          className={`shrink-0 rounded-lg px-3 py-1 text-[13px] leading-tight ${T.chip}`}
-          title="MedTouch-215 是執行醫院 HIS／NIS 與 eMAR 的終端一體機；生命徵象由中央監視系統經 HL7 拋轉，本機不接 ECG 導線、不屬生理監視器"
-        >
-          NIS／eMAR 終端
-          <br />
-          生命徵象：HL7 拋轉 · 非監視器
-        </span>
       </div>
 
       <div className="flex min-h-0 flex-1 gap-5 p-5">
@@ -339,7 +337,7 @@ export default function Clinical() {
               </button>
             </div>
             <div className={`mt-2 text-[13px] ${T.sub}`}>
-              生命徵象來源：床邊生理監視器 → 中央監視系統 → HL7 拋轉至 NIS（本機唯讀顯示，不接導線、不做診斷）
+              生命徵象來源：床邊生理監視器 → 中央監視系統 → HL7/FHIR 拋轉至 NIS（本機唯讀顯示，不接導線、不做診斷）
             </div>
             <div className="mt-1 grid grid-cols-5 gap-3">
               {[

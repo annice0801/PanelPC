@@ -30,13 +30,15 @@ const OPTS = [
   { id: "bat", n: "熱插拔雙電池（推車用，99 Wh ×2）", p: 189 },
 ];
 
-const BASE = 1150;
+/** 醫院端看到的是 Medical SI 的報價：通路價 $1,150＋SI 加價約 25%（含整合服務） */
+const BASE = 1450;
+const SI_UP = 1.25;
 
 export default function Procurement() {
   const [qty, setQty] = useState(50);
   const [sel, setSel] = useState<Record<string, boolean>>({ bar: true, war: true });
   const tier = qty >= 50;
-  const optSum = OPTS.reduce((s, o) => s + (sel[o.id] ? o.p : 0), 0);
+  const optSum = OPTS.reduce((s, o) => s + (sel[o.id] ? Math.round(o.p * SI_UP) : 0), 0);
   const optAfter = tier ? optSum * 0.85 : optSum;
   const unit = BASE + optAfter;
   const total = unit * qty;
@@ -130,8 +132,11 @@ export default function Procurement() {
           <span className={`text-[14px] ${tier ? "text-emerald-300" : "text-slate-500"}`}>{tier ? "≥ 50 台：選配 85 折" : "滿 50 台選配 85 折"}</span>
         </div>
         <div className="mt-4 flex items-center justify-between rounded-xl bg-black/30 px-4 py-3 text-[17px]">
-          <span>標準基礎款（i5／8 GB／128 GB／IP65／OOB）</span>
-          <span className="font-mono">$1,150</span>
+          <span>
+            標準基礎款（i5／8 GB／128 GB／IP65／OOB）
+            <span className="block text-[13px] text-slate-500">建議終端價，經 Medical SI 報價（含 HIS 整合與安裝）</span>
+          </span>
+          <span className="font-mono">$1,450</span>
         </div>
         <div className="mt-2 space-y-1">
           {OPTS.map((o) => (
@@ -143,7 +148,7 @@ export default function Procurement() {
                 className="h-5 w-5 accent-cyan-400"
               />
               <span className="flex-1">{o.n}</span>
-              <span className="font-mono text-slate-400">+${o.p}</span>
+              <span className="font-mono text-slate-400">+${Math.round(o.p * SI_UP)}</span>
             </label>
           ))}
         </div>

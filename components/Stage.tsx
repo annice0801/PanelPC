@@ -16,6 +16,7 @@ import {
   type Light,
 } from "./device";
 import { useHold } from "./useHold";
+import { markTouch } from "./touchStore";
 import Clinical from "./clinical/Clinical";
 import Fleet from "./mis/Fleet";
 import Procurement from "./mis/Procurement";
@@ -38,19 +39,19 @@ const TABS: { id: Tab; label: string; who: string }[] = [
   { id: "mrd", label: "MRD 市場需求", who: "內部" },
 ];
 
-const INTRO_H = 44;
+/** 橫幅高度：桌機 2 行、手機 5 行（文字完整顯示） */
+const introH = (w: number) => (w < 768 ? 128 : 60);
 
 export default function Stage() {
   const [scale, setScale] = useState(0);
   const [intro, setIntro] = useState(true);
+  const [bannerH, setBannerH] = useState(60);
   useEffect(() => {
-    const fit = () =>
-      setScale(
-        Math.min(
-          window.innerWidth / W,
-          (window.innerHeight - (intro ? INTRO_H : 0)) / H,
-        ),
-      );
+    const fit = () => {
+      const h = introH(window.innerWidth);
+      setBannerH(h);
+      setScale(Math.min(window.innerWidth / W, (window.innerHeight - (intro ? h : 0)) / H));
+    };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
@@ -59,7 +60,7 @@ export default function Stage() {
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#05080b]">
       {intro ? (
-        <ContextBar onClose={() => setIntro(false)} />
+        <ContextBar height={bannerH} onClose={() => setIntro(false)} />
       ) : (
         <button
           onClick={() => setIntro(true)}
@@ -96,26 +97,24 @@ export default function Stage() {
 }
 
 /** 作品導覽橫幅：讓審閱者 3 秒內知道這是 IPC 硬體的產品企劃，而不是醫院軟體 */
-function ContextBar({ onClose }: { onClose: () => void }) {
+function ContextBar({ height, onClose }: { height: number; onClose: () => void }) {
   const go = (h: string) => {
     history.replaceState(null, "", "#" + h);
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   };
   return (
     <div
-      className="flex shrink-0 items-center gap-4 border-b border-cyan-400/20 bg-gradient-to-r from-cyan-950/80 to-slate-900/80 px-5 text-[14px] text-slate-200"
-      style={{ height: INTRO_H }}
+      className="flex shrink-0 items-center gap-4 border-b border-white/10 bg-[#0c1117] px-5 text-slate-300"
+      style={{ height }}
     >
-      <span className="shrink-0 rounded bg-cyan-400/15 px-2 py-0.5 font-mono text-[11px] tracking-wider text-cyan-300">
-        PORTFOLIO
-      </span>
-      <span className="min-w-0 truncate">
-        這是為
-        <b className="text-white">IPC Panel PC 產品線</b>
-        打造的軟硬整合商業與產品企劃：涵蓋 MRD 損益、PRD 規格取捨、OOB
-        遠端維運與臨床 HMI 互動原型。
-      </span>
-      <div className="ml-auto flex shrink-0 items-center gap-1.5 text-[13px]">
+      <p className="line-clamp-5 min-w-0 flex-1 text-[13.5px] leading-[1.45] md:line-clamp-2">
+        <span className="mr-2 inline-block rounded bg-cyan-400/15 px-2 py-0.5 text-[12px] font-medium text-cyan-200">
+          求職用 · 以 IPC Panel PC 產品專員模擬企劃
+        </span>
+        本專案為針對智慧醫療護理站場景規劃之完整商業與規格提案（涵蓋 MRD 損益、PRD 規格取捨、5
+        年長供貨與雙視角互動原型），用以展示跨領域產品定義與落地能力。
+      </p>
+      <div className="hidden shrink-0 items-center gap-1.5 text-[13px] lg:flex">
         {[
           ["mrd0", "MRD 市場與損益"],
           ["prd1", "PRD 規格取捨"],
@@ -130,14 +129,15 @@ function ContextBar({ onClose }: { onClose: () => void }) {
             {l}
           </button>
         ))}
-        <button
-          onClick={onClose}
-          className="ml-1 rounded-md px-2 py-1 text-slate-400 hover:bg-white/10"
-          title="收合"
-        >
-          ✕
-        </button>
       </div>
+      <button
+        onClick={onClose}
+        className="shrink-0 rounded-md px-2 py-1 text-slate-400 hover:bg-white/10"
+        title="關閉"
+        aria-label="關閉橫幅"
+      >
+        ✕
+      </button>
     </div>
   );
 }
@@ -199,7 +199,9 @@ function Device() {
           <TopBar tab={tab} setTab={setTab} dark={dark} />
           <div className="relative" style={{ height: SCREEN_H - 72 }}>
             <Pane show={tab === "clinical"}>
-              <Clinical />
+              <div className="h-full" onPointerDownCapture={markTouch}>
+                <Clinical />
+              </div>
             </Pane>
             <Pane show={tab === "fleet"}>
               <Fleet />

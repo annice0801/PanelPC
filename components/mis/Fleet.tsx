@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { lastTouch } from "../touchStore";
 
 type St = "online" | "hung" | "offline" | "warn" | "rebooting";
 type Dev = {
@@ -17,17 +18,30 @@ type Dev = {
   clean: number;
   drift: number;
   prog?: number;
+  /** 最後一次臨床觸控距今秒數（觸控控制器經 EC 回報，OS 當機時仍可偵測）；null = 本機，即時偵測 */
+  touchAgo: number | null;
+  /** 經 COM／USB 連線中的輸液幫浦 */
+  pump: string | null;
 };
 
+/** 近 30 秒內有臨床觸控 → OOB 硬體重置需雙重確認碼＋值班護理長 PIN */
+const TOUCH_GUARD_S = 30;
+const LEADERS: Record<string, { id: string; name: string }> = {
+  ICU: { id: "N0901", name: "林○慧 護理長" },
+  ER: { id: "N0930", name: "陳○君 護理長" },
+};
+const DEMO_PIN = "135790";
+const oneTimeCode = () => String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
+
 const DEV0: Dev[] = [
-  { id: "ICU-A-01", loc: "ICU-A 護理站", st: "online", note: "正常", cpu: 58, vin: 12.1, up: "21 天", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 14, drift: 2 },
-  { id: "ICU-A-02", loc: "ICU-A 推車 1", st: "online", note: "正常", cpu: 54, vin: 12.0, up: "21 天", bios: "1.04", image: "GI-2027.03", touch: "手套", clean: 9, drift: 1 },
-  { id: "ICU-B-01", loc: "ICU-B 護理站", st: "online", note: "正常", cpu: 61, vin: 12.1, up: "8 天", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 12, drift: 0 },
-  { id: "ICU-B-02", loc: "ICU-B 推車 2", st: "hung", note: "OS 無回應 4 分鐘；OOB 通道正常", cpu: 47, vin: 12.0, up: "—", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 6, drift: 3 },
-  { id: "ER-01", loc: "急診 檢傷站", st: "warn", note: "CPU 91°C（環境 38°C，靠近暖氣出風口）", cpu: 91, vin: 12.1, up: "3 天", bios: "1.04", image: "GI-2027.03", touch: "濕手", clean: 22, drift: 24 },
-  { id: "ER-02", loc: "急診 留觀區", st: "online", note: "正常", cpu: 63, vin: 12.0, up: "14 天", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 18, drift: 4 },
-  { id: "ER-03", loc: "急診 推車 3", st: "offline", note: "OOB 回報 DC 輸入 0 V：電源線脫落", cpu: 0, vin: 0, up: "—", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 0, drift: 0 },
-  { id: "ER-04", loc: "急診 急救區", st: "online", note: "正常", cpu: 57, vin: 12.1, up: "30 天", bios: "1.03", image: "GI-2026.11", touch: "手套", clean: 16, drift: 1 },
+  { id: "ICU-A-01", loc: "ICU-A 護理站", st: "online", note: "正常", cpu: 58, vin: 12.1, up: "21 天", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 14, drift: 2, touchAgo: null, pump: null },
+  { id: "ICU-A-02", loc: "ICU-A 推車 1", st: "online", note: "正常", cpu: 54, vin: 12.0, up: "21 天", bios: "1.04", image: "GI-2027.03", touch: "手套", clean: 9, drift: 1, touchAgo: 420, pump: "輸液幫浦 ×1（COM1，Norepinephrine 持續輸注）" },
+  { id: "ICU-B-01", loc: "ICU-B 護理站", st: "online", note: "正常", cpu: 61, vin: 12.1, up: "8 天", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 12, drift: 0, touchAgo: 600, pump: null },
+  { id: "ICU-B-02", loc: "ICU-B 推車 2", st: "hung", note: "OS 無回應 4 分鐘；OOB 通道正常", cpu: 47, vin: 12.0, up: "—", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 6, drift: 3, touchAgo: 9, pump: "輸液幫浦 ×2（COM1 串接，Heparin＋Propofol）" },
+  { id: "ER-01", loc: "急診 檢傷站", st: "warn", note: "CPU 91°C（環境 38°C，靠近暖氣出風口）", cpu: 91, vin: 12.1, up: "3 天", bios: "1.04", image: "GI-2027.03", touch: "濕手", clean: 22, drift: 24, touchAgo: 18, pump: null },
+  { id: "ER-02", loc: "急診 留觀區", st: "online", note: "正常", cpu: 63, vin: 12.0, up: "14 天", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 18, drift: 4, touchAgo: 900, pump: null },
+  { id: "ER-03", loc: "急診 推車 3", st: "offline", note: "OOB 回報 DC 輸入 0 V：電源線脫落", cpu: 0, vin: 0, up: "—", bios: "1.04", image: "GI-2027.03", touch: "自動", clean: 0, drift: 0, touchAgo: 3600, pump: null },
+  { id: "ER-04", loc: "急診 急救區", st: "online", note: "正常", cpu: 57, vin: 12.1, up: "30 天", bios: "1.03", image: "GI-2026.11", touch: "手套", clean: 16, drift: 1, touchAgo: 2000, pump: null },
 ];
 
 const ST: Record<St, { l: string; c: string; dot: string }> = {
@@ -46,6 +60,33 @@ export default function Fleet() {
   const [audit, setAudit] = useState<string[]>(["14:01 系統 · ICU-B-02 看門狗未觸發，OS 心跳中斷，已發 Email／LINE 通知值班 MIS"]);
   const timers = useRef<Record<string, ReturnType<typeof setInterval>>>({});
   const dev = devs.find((x) => x.id === sel)!;
+  const [el, setEl] = useState(0); // 開啟頁面後經過秒數
+  const [localAt, setLocalAt] = useState(0); // 本機最後觸控時間
+  const [nowMs, setNowMs] = useState(0);
+  const [guard, setGuard] = useState<{ id: string; code: string } | null>(null);
+  useEffect(() => {
+    const t = setInterval(() => {
+      setEl((e) => e + 1);
+      setLocalAt(lastTouch());
+      setNowMs(Date.now());
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
+  const agoOf = (x: Dev) =>
+    x.touchAgo === null ? (localAt && nowMs ? Math.max(0, Math.round((nowMs - localAt) / 1000)) : Infinity) : x.touchAgo + el;
+  const risksOf = (x: Dev) => {
+    const out: string[] = [];
+    const a = agoOf(x);
+    if (a <= TOUCH_GUARD_S) out.push(`${a} 秒前仍有臨床觸控操作（護理師可能正在床邊使用）`);
+    if (x.pump) out.push(`${x.pump} 連線中：重置會中斷幫浦資料連線，給藥紀錄無法回寫 HIS`);
+    return out;
+  };
+  const requestHard = (x: Dev) => {
+    if (risksOf(x).length === 0) return oobReset(x.id, "hard");
+    const code = oneTimeCode();
+    setGuard({ id: x.id, code });
+    addAudit(`14:05 系統 · ${x.id} OOB 硬體重置觸發防呆：${risksOf(x).length} 項風險，需雙重確認＋護理長授權`);
+  };
 
   const patch = (id: string, p: Partial<Dev>) => setDevs((ds) => ds.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const addAudit = (m: string) => setAudit((a) => [m, ...a].slice(0, 6));
@@ -71,7 +112,7 @@ export default function Fleet() {
   const count = (s: St) => devs.filter((x) => x.st === s).length;
 
   return (
-    <div className="flex h-full flex-col bg-[#0b1117] p-6 text-slate-200">
+    <div className="relative flex h-full flex-col bg-[#0b1117] p-6 text-slate-200">
       <div className="flex items-end justify-between">
         <div>
           <h1 className="text-[30px] font-semibold text-white">設備監控（Out-of-Band 管理）</h1>
@@ -159,6 +200,16 @@ export default function Fleet() {
               ))}
             </div>
             {dev.drift > 20 && <div className="mt-2 text-[14px] text-amber-300">7 天漂移 &gt; 20 次 → 已自動開立維修單 #RMA-2041</div>}
+            <div className="mt-3 grid grid-cols-2 gap-2 text-[14px]">
+              <div className={`rounded-xl px-3 py-2 ${agoOf(dev) <= TOUCH_GUARD_S ? "bg-amber-500/15 text-amber-200" : "bg-black/30 text-slate-400"}`}>
+                最後臨床觸控：
+                {agoOf(dev) === Infinity ? "本次未偵測" : agoOf(dev) < 3600 ? `${agoOf(dev)} 秒前` : "> 1 小時"}
+                {dev.touchAgo === null && <span className="block text-[12px] opacity-70">本機：點臨床畫面即更新</span>}
+              </div>
+              <div className={`rounded-xl px-3 py-2 ${dev.pump ? "bg-amber-500/15 text-amber-200" : "bg-black/30 text-slate-400"}`}>
+                輸液幫浦：{dev.pump ?? "無連線"}
+              </div>
+            </div>
           </div>
 
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -174,8 +225,14 @@ export default function Fleet() {
               <Act
                 tone="cyan"
                 disabled={dev.st === "offline" || dev.st === "rebooting"}
-                hint={dev.st === "offline" ? "無電源輸入，需現場處理" : "OS 當機時仍可用"}
-                onClick={() => oobReset(dev.id, "hard")}
+                hint={
+                  dev.st === "offline"
+                    ? "無電源輸入，需現場處理"
+                    : risksOf(dev).length
+                      ? "🔒 需確認碼＋護理長 PIN"
+                      : "OS 當機時仍可用"
+                }
+                onClick={() => requestHard(dev)}
               >
                 OOB 硬體重置
               </Act>
@@ -211,6 +268,144 @@ export default function Fleet() {
               ))}
             </ul>
           </div>
+        </div>
+      </div>
+      {guard && (
+        <ResetGuard
+          key={guard.id + guard.code}
+          dev={devs.find((x) => x.id === guard.id)!}
+          code={guard.code}
+          risks={risksOf(devs.find((x) => x.id === guard.id)!)}
+          onAudit={addAudit}
+          onCancel={() => {
+            addAudit(`14:05 MIS 王工程師 · 取消 ${guard.id} OOB 硬體重置`);
+            setGuard(null);
+          }}
+          onConfirm={(leader) => {
+            addAudit(`14:05 ${leader} 授權 · MIS 王工程師 對 ${guard.id} 執行 OOB 硬體重置（已通知床邊）`);
+            setGuard(null);
+            oobReset(guard.id, "hard");
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ResetGuard({
+  dev,
+  code,
+  risks,
+  onAudit,
+  onCancel,
+  onConfirm,
+}: {
+  dev: Dev;
+  code: string;
+  risks: string[];
+  onAudit: (m: string) => void;
+  onCancel: () => void;
+  onConfirm: (leader: string) => void;
+}) {
+  const leader = LEADERS[dev.id.startsWith("ER") ? "ER" : "ICU"];
+  const [idIn, setIdIn] = useState("");
+  const [codeIn, setCodeIn] = useState("");
+  const [called, setCalled] = useState(false);
+  const [pin, setPin] = useState("");
+  const [fails, setFails] = useState(0);
+  const [err, setErr] = useState("");
+  const locked = fails >= 3;
+  const step1 = idIn.trim().toUpperCase() === dev.id && codeIn === code;
+  const ready = step1 && called && pin.length === 6 && !locked;
+
+  const submit = () => {
+    if (!ready) return;
+    if (pin !== DEMO_PIN) {
+      const n = fails + 1;
+      setFails(n);
+      setPin("");
+      setErr(n >= 3 ? "PIN 連續錯誤 3 次：授權鎖定 5 分鐘，並已通知資安與護理部" : `PIN 錯誤（剩 ${3 - n} 次）`);
+      onAudit(`14:05 系統 · ${dev.id} 護理長授權 PIN 錯誤（第 ${n} 次）`);
+      return;
+    }
+    onConfirm(`${leader.id} ${leader.name}`);
+  };
+
+  return (
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+      <div className="w-[860px] rounded-2xl border border-amber-400/40 bg-[#111a22] p-7 shadow-2xl">
+        <div className="flex items-center gap-3">
+          <span className="rounded-lg bg-amber-400 px-2.5 py-1 text-[15px] font-semibold text-black">防呆攔截</span>
+          <span className="text-[24px] font-semibold text-white">OOB 硬體重置 {dev.id}</span>
+          <span className="text-[16px] text-slate-400">{dev.loc}</span>
+        </div>
+        <ul className="mt-4 space-y-1.5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-[16px] text-amber-100">
+          {risks.map((r) => (
+            <li key={r}>⚠ {r}</li>
+          ))}
+          <li className="text-[14px] text-amber-200/70">硬體重置等同拔電重開：畫面上未送出的紀錄會遺失，請先聯繫床邊。</li>
+        </ul>
+
+        <div className="mt-5 grid grid-cols-2 gap-5">
+          <div className="rounded-xl border border-white/10 bg-black/30 p-4">
+            <div className="text-[16px] font-medium text-white">① 雙重確認碼</div>
+            <div className="mt-1 text-[13px] text-slate-400">輸入設備編號＋本次一次性確認碼，避免選錯設備</div>
+            <div className="mt-3 flex items-center gap-2 text-[14px] text-slate-400">
+              一次性確認碼
+              <span className="rounded-md bg-white/10 px-3 py-1 font-mono text-[22px] tracking-[0.3em] text-white">{code}</span>
+            </div>
+            <input
+              value={idIn}
+              onChange={(e) => setIdIn(e.target.value)}
+              placeholder={`輸入設備編號（${dev.id}）`}
+              className="mt-3 h-[48px] w-full rounded-lg border border-white/15 bg-black/40 px-3 font-mono text-[18px] text-white outline-none focus:border-cyan-400"
+            />
+            <input
+              value={codeIn}
+              onChange={(e) => setCodeIn(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              placeholder="輸入 4 位確認碼"
+              inputMode="numeric"
+              className="mt-2 h-[48px] w-full rounded-lg border border-white/15 bg-black/40 px-3 font-mono text-[18px] tracking-[0.3em] text-white outline-none focus:border-cyan-400"
+            />
+            <div className={`mt-2 text-[14px] ${step1 ? "text-emerald-300" : "text-slate-500"}`}>{step1 ? "✓ 設備與確認碼相符" : "尚未相符"}</div>
+          </div>
+
+          <div className={`rounded-xl border border-white/10 bg-black/30 p-4 ${step1 ? "" : "pointer-events-none opacity-40"}`}>
+            <div className="text-[16px] font-medium text-white">② 值班護理長授權</div>
+            <div className="mt-1 text-[13px] text-slate-400">由 {leader.id} {leader.name} 在旁輸入個人 PIN（MIS 不得代輸）</div>
+            <label className="mt-3 flex cursor-pointer items-start gap-2 text-[15px] text-slate-200">
+              <input type="checkbox" checked={called} onChange={(e) => setCalled(e.target.checked)} className="mt-1 h-5 w-5 accent-cyan-400" />
+              已電話聯繫床邊護理師：病人安全、紀錄已送出{dev.pump ? "、幫浦已確認可獨立運作" : ""}
+            </label>
+            <input
+              type="password"
+              value={pin}
+              disabled={locked}
+              onChange={(e) => {
+                setPin(e.target.value.replace(/\D/g, "").slice(0, 6));
+                setErr("");
+              }}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+              placeholder="護理長 PIN（6 位）"
+              inputMode="numeric"
+              className="mt-3 h-[48px] w-full rounded-lg border border-white/15 bg-black/40 px-3 font-mono text-[20px] tracking-[0.4em] text-white outline-none focus:border-cyan-400 disabled:opacity-40"
+            />
+            <div className="mt-2 min-h-[20px] text-[14px] text-red-300">{err}</div>
+            <div className="text-[12px] text-slate-500">DEMO PIN：{DEMO_PIN}</div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-end gap-3">
+          <button onClick={onCancel} className="h-[56px] rounded-xl border border-white/15 px-6 text-[18px] text-slate-200 hover:bg-white/10">
+            取消
+          </button>
+          <button
+            onClick={submit}
+            disabled={!ready}
+            className="h-[56px] rounded-xl bg-red-600 px-8 text-[18px] font-semibold text-white hover:bg-red-500 disabled:opacity-30"
+          >
+            授權並執行硬體重置
+          </button>
         </div>
       </div>
     </div>

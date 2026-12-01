@@ -22,7 +22,7 @@ const COMPS: Comp[] = [
   { name: "Teguar", model: "TM-5010-22／TM-7110-22F", price: [1900, 2800], med: true, ip65: true, fanless: true, oob: "依 CPU 料號", life: "長", note: "美系醫療專業品牌，報價制" },
   { name: "iEi", model: "POCm-W22C-RPL（13 代）", price: [1600, 2400], med: true, ip65: true, fanless: true, oob: "選配", life: "長", note: "台系，產品線完整，報價制" },
   { name: "Winmate／Wincomm", model: "W22IT7T-ME／WMP-22S", price: [1500, 2200], med: true, ip65: true, fanless: true, oob: "少", life: "中長", note: "台系，價格較彈性，報價制" },
-  { name: "MedTouch-215（本案）", model: "i5-1335UE・EC OOB", price: [1150, 1150], listed: true, med: true, ip65: true, fanless: true, oob: "標配（EC 管理晶片）", life: "5 年保證＋3 年維修", note: "臨床防呆軟體＋OOB 為差異化", us: true },
+  { name: "MedTouch-215（本案）", model: "i5-1335UE・EC OOB", price: [1380, 1450], med: true, ip65: true, fanless: true, oob: "標配（EC 管理晶片）", life: "5 年保證＋3 年維修", note: "醫院終端價＝通路價 $1,150＋SI 加價 20–25%；臨床防呆＋OOB 為差異化", us: true },
   { name: "商用一體機", model: "HP／Dell 22–24\" 商用 AIO", price: [700, 1100], med: false, ip65: false, fanless: false, oob: "企業版 vPro 機種才有", life: "短（12–18 個月改款）", note: "便宜但不合 60601-1、有風扇、改款快" },
 ];
 
@@ -36,15 +36,17 @@ const OPTS = [
   { n: "熱插拔雙電池", p: 189, c: 92, rate: 15 },
 ];
 
-const MSRP = 1150;
+const CHANNEL = 1150; // 對 Medical SI 的出廠／經銷底價（Channel Price）
 const COGS = 747;
 
 export default function Pricing() {
-  const [channel, setChannel] = useState(0); // 通路（SI）毛利 %
+  const [markup, setMarkup] = useState(25); // SI 向醫院報價的加價 %
   const [attach, setAttach] = useState(100); // 選配搭售率縮放 %
   const optRev = OPTS.reduce((s, o) => s + (o.p * o.rate * attach) / 10000, 0);
   const optCost = OPTS.reduce((s, o) => s + (o.c * o.rate * attach) / 10000, 0);
-  const net = (MSRP + optRev) * (1 - channel / 100);
+  const net = CHANNEL + optRev; // 本案營收以通路價計，SI 加價不影響本案毛利
+  const endBase = CHANNEL * (1 + markup / 100);
+  const endUnit = net * (1 + markup / 100);
   const cost = COGS + optCost;
   const gm = ((net - cost) / net) * 100;
   const ok = gm >= 35;
@@ -103,20 +105,30 @@ export default function Pricing() {
           ))}
           <div className="px-3 py-2 text-[11.5px] leading-relaxed text-slate-400">
             <b className="text-slate-200">定價邏輯：</b>
-            醫療 IPC 推估成交帶 $1,500–3,200；商用機 $700–1,100。$1,150 落在兩者之間，讓採購用「商用機加價約 30%」的心理帳說服自己，
-            同時避開與大廠正面價格戰。價格錨點：對採購比商用機（多 $200–400 換到合規與長供貨），對醫院高層比醫療大廠（省 40–60%）。
+            $1,150 是對醫療系統整合商（Medical SI）的出廠／經銷底價（Channel Price），不是醫院買價。B2B 工業電腦進醫院幾乎都經 SI：SI 負責 HIS 整合、安裝與駐點維運，
+            需要 20–25% 加價空間，醫院終端價約 $1,380–1,450。這個價位落在醫療 IPC 推估成交帶 $1,500–3,200 之下、商用機 $700–1,100 之上：
+            對採購是「比商用機多 $350–750 換到合規、長供貨與 SI 服務」，對醫院高層是「比醫療大廠省 30–50%」。
           </div>
         </Card>
 
         <Card className="flex w-[400px] shrink-0 flex-col p-4">
-          <div className="text-[14px] font-medium text-white">通路 × 選配 → 混合毛利率</div>
-          <div className="mt-1 text-[11.5px] text-slate-500">基礎款 MSRP $1,150（不折扣）、COGS $747</div>
+          <div className="text-[14px] font-medium text-white">通路價 × SI 加價 × 選配 → 毛利與終端價</div>
+          <div className="mt-1 text-[11.5px] text-slate-500">本案以通路價 $1,150 出貨給 SI（不折扣）、COGS $747</div>
           <label className="mt-3 block">
             <div className="flex justify-between text-[12.5px] text-slate-400">
-              <span>通路（SI）硬體毛利</span>
-              <span className="font-mono text-slate-200">{channel}%</span>
+              <span>SI 向醫院報價加價</span>
+              <span className={`font-mono ${markup >= 20 && markup <= 25 ? "text-slate-200" : "text-amber-300"}`}>{markup}%</span>
             </div>
-            <input type="range" min={0} max={20} value={channel} onChange={(e) => setChannel(Number(e.target.value))} className="w-full accent-violet-400" />
+            <input type="range" min={0} max={40} value={markup} onChange={(e) => setMarkup(Number(e.target.value))} className="w-full accent-violet-400" />
+            <div className="mt-1 flex justify-between text-[12px]">
+              <span className="text-slate-500">醫院終端價：基礎款</span>
+              <span className={`font-mono ${endBase > 1500 ? "text-amber-300" : "text-slate-200"}`}>${Math.round(endBase).toLocaleString()}</span>
+            </div>
+            <div className="flex justify-between text-[12px]">
+              <span className="text-slate-500">醫院終端價：含預估選配</span>
+              <span className="font-mono text-slate-200">${Math.round(endUnit).toLocaleString()}</span>
+            </div>
+            {endBase > 1500 && <div className="text-[11.5px] text-amber-300">基礎款終端價超過 $1,500，進入醫療大廠價格帶，失去價差優勢</div>}
           </label>
           <label className="mt-2 block">
             <div className="flex justify-between text-[12.5px] text-slate-400">
@@ -137,7 +149,7 @@ export default function Pricing() {
           </div>
           <div className="mt-auto rounded-lg bg-black/30 p-3">
             <div className="grid grid-cols-3 text-center">
-              <S k="每台淨營收" v={`$${Math.round(net)}`} />
+              <S k="本案每台營收" v={`$${Math.round(net)}`} />
               <S k="每台成本" v={`$${Math.round(cost)}`} />
               <S k="每台毛利" v={`$${Math.round(net - cost)}`} />
             </div>
@@ -151,7 +163,7 @@ export default function Pricing() {
             </div>
           </div>
           <div className="mt-2 text-[11.5px] leading-relaxed text-amber-200/90">
-            關鍵發現：直銷＋預估搭售率約 38.7%；SI 若要 15% 硬體利潤，毛利掉到約 28%。結論是 SI 硬體零加價、改收整合服務費。
+            關鍵發現：以通路價出貨，SI 的 20–25% 加在通路價之上，本案毛利不受影響（含預估選配約 38.7%）。真正要管的是 SI 加價上限：超過約 30% 終端價就破 $1,500，和醫療大廠撞價。
           </div>
         </Card>
       </div>

@@ -64,14 +64,14 @@ function Summary() {
       <SlideHeader
         no="0"
         title="市場機會摘要：醫療級的品質、接近商用機的價格"
-        sub="一句話：在「商用一體機（便宜但不合規）」與「醫療 IPC 大廠（合規但 $2,000–3,200）」之間，空出一個 $1,150 的位置。"
+        sub="一句話：在「商用一體機（便宜但不合規）」與「醫療 IPC 大廠（合規但 $2,000–3,200）」之間，空出一個終端約 $1,450 的位置（對 SI 通路價 $1,150）。"
       />
       <div className="grid grid-cols-4 gap-3">
         {[
           ["TAM 2025", "US$3.3 億", "全球醫療級 Panel PC（報告區間 2.98–3.56 億）"],
           ["SAM", "US$3,700 萬", "21–24 吋・護理站／床旁・台日東南亞＋歐洲"],
-          ["SOM 第 3 年", "US$300 萬", "SAM 的 8%，約 2,300 台／年"],
-          ["混合毛利率", "35–38%", "直銷 38.7%；經 SI 轉售會跌破 35%（見第 3 節）"],
+          ["SOM 第 3 年", "US$300 萬", "SAM 的 8%（以醫院終端價計），約 1,730 台／年"],
+          ["本案毛利率", "35–38.7%", "以通路價 $1,150 計；SI 加價另計，不吃本案毛利（見第 3 節）"],
         ].map(([k, v, n]) => (
           <Card key={k} className="px-4 py-3">
             <div className="text-xs text-slate-500">{k}</div>
@@ -93,7 +93,7 @@ function Summary() {
         <Card className="p-4">
           <div className="text-[15px] font-semibold text-white">我們的切入點（Wedge）</div>
           <ul className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-slate-300">
-            <li>• 價格：比醫療 IPC 大廠低 40–60%，只比商用機高約 $200–400</li>
+            <li>• 價格：醫院終端約 $1,450，比醫療 IPC 大廠低 30–50%，比商用機高約 $350–750</li>
             <li>• 臨床：手套觸控、清潔鎖定、給藥防呆，直接對護理部說話</li>
             <li>• Buyer：OOB 遠端重啟＋5 年長供貨，直接對資訊室說話</li>
             <li>• 商業：基礎款守價、選配拉毛利（選配毛利 ≥ 48%）</li>
@@ -102,7 +102,7 @@ function Summary() {
         <Card className="border-amber-500/30 bg-amber-500/[0.05] p-4">
           <div className="text-[15px] font-semibold text-amber-200">高層需要決策的 3 件事</div>
           <ol className="mt-2 space-y-1.5 text-[13px] leading-relaxed text-slate-300">
-            <li>1. 通路模式：$1,150＋35% 紅線只在「直銷」或「SI 以服務費獲利」時成立</li>
+            <li>1. 通路模式：$1,150 定為 Medical SI 通路價，SI 加價建議上限 25%；標竿案原廠與 SI 共同銷售，仍經 SI 出貨</li>
             <li>2. 首發市場：建議台灣（驗證）→ 日本（量）→ 歐洲（需 MDR／CE 配套）</li>
             <li>3. 平台化：同一主板延伸 15.6／24 吋，攤提 NRE 約 $54 萬</li>
           </ol>
@@ -118,6 +118,10 @@ function Summary() {
 
 /* ─────────── 1 TAM / SAM / SOM ─────────── */
 
+/** 本案以通路價出貨給 Medical SI：通路價＋預估選配 ≈ $1,384；醫院終端（SI 加價 25%）≈ $1,730 */
+const CH_ASP = 1384;
+const END_ASP = 1730;
+
 function Market() {
   const TAM = 330; // 百萬美元
   const [size, setSize] = useState(50);
@@ -126,7 +130,7 @@ function Market() {
   const [share, setShare] = useState(8);
   const sam = (TAM * size * scene * region) / 1e6;
   const som = (sam * share) / 100;
-  const units = Math.round((som * 1e6) / 1300);
+  const units = Math.round((som * 1e6) / END_ASP);
   const w = (v: number) => `${Math.max(4, (v / TAM) * 100)}%`;
 
   return (
@@ -141,7 +145,7 @@ function Market() {
           {[
             ["TAM 總可服務市場", TAM, "全球醫療級 Panel PC 2025 年營收。多家報告區間 US$2.98–3.56 億，年成長 3–5%；取中位 3.3 億", "bg-violet-500/70"],
             ["SAM 可服務市場", sam, `TAM × 21–24 吋占比 ${size}% × 護理站／床旁場景 ${scene}% × 目標區域（台、日、東南亞、歐洲）${region}%`, "bg-cyan-500/70"],
-            ["SOM 可取得市場（第 3 年）", som, `SAM × 市占 ${share}% ≈ ${units.toLocaleString()} 台／年（以混合 ASP $1,300 計）`, "bg-emerald-500/80"],
+            ["SOM 可取得市場（第 3 年）", som, `SAM × 市占 ${share}% ≈ ${units.toLocaleString()} 台／年（以醫院終端混合 ASP $${END_ASP.toLocaleString()} 計）`, "bg-emerald-500/80"],
           ].map(([k, v, n, c]) => (
             <Card key={k as string} className="px-4 py-3">
               <div className="flex items-baseline justify-between">
@@ -235,8 +239,8 @@ function Buyers() {
         <Card className="p-4">
           <div className="text-[14px] font-medium text-white">通路組合（建議）</div>
           <ul className="mt-2 space-y-1 text-[12.5px] leading-relaxed text-slate-400">
-            <li>• 直銷醫學中心：70%，守住毛利、建立標竿案例</li>
-            <li>• HIS 廠商／SI：30%，硬體不加價，SI 以整合服務費獲利</li>
+            <li>• Medical SI／HIS 廠商：主通路，約 80%。以通路價 $1,150 供貨，SI 加價 20–25%，另收整合與維運服務費</li>
+            <li>• 醫學中心標竿案：約 20%，原廠與 SI 共同銷售（co-sell），一律經 SI 出貨，避免通路衝突</li>
             <li>• 海外：日本找醫療 IT 經銷商；歐洲待 CE 配套後再進</li>
           </ul>
         </Card>
@@ -256,13 +260,13 @@ function Buyers() {
 /* ─────────── 5 營收預測與損益兩平 ─────────── */
 
 function Forecast() {
-  const ASP = 1300;
-  const GM = 0.354; // 直銷 70%＋SI 30% 的混合毛利
+  const ASP = CH_ASP;
+  const GM = 0.387; // 通路價＋預估選配的毛利（SI 加價不計入本案營收）
   const NRE = 540_000;
   const years = [
-    { y: "2027（Q2 量產，半年）", u: 700 },
-    { y: "2028", u: 1500 },
-    { y: "2029", u: 2300 },
+    { y: "2027（Q2 量產，半年）", u: 500 },
+    { y: "2028", u: 1150 },
+    { y: "2029", u: 1730 },
   ];
   let cum = -NRE;
   const rows = years.map((r) => {
@@ -275,7 +279,7 @@ function Forecast() {
   const fmt = (n: number) => `${n < 0 ? "−" : ""}$${Math.abs(Math.round(n / 1000)).toLocaleString()}K`;
   return (
     <div className="flex h-full flex-col">
-      <SlideHeader no="6" title="三年營收預測與損益兩平" sub="混合 ASP $1,300（含選配）、混合毛利率 35.4%（直銷 70%＋SI 30%）。NRE 為一次性開發與認證投入。" />
+      <SlideHeader no="6" title="三年營收預測與損益兩平" sub="本案營收以通路價計：ASP $1,384（通路價 $1,150＋預估選配），毛利率 38.7%；SI 加價不計入。NRE 為一次性開發與認證投入。" />
       <div className="flex gap-5">
         <Card className="flex-1 overflow-hidden">
           <div className="grid grid-cols-[1.4fr_1fr_1fr_1fr_1fr] gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2 text-[11px] text-slate-500">
@@ -325,7 +329,7 @@ function Forecast() {
             <div className="mt-1 text-[12px] leading-relaxed text-slate-400">每台毛利約 ${Math.round(ASP * GM)}，預計 2028 年中達成；不含營業費用（業務、行銷、售後）。</div>
           </Card>
           <Card className="border-amber-500/30 bg-amber-500/[0.05] p-3 text-[12px] leading-relaxed text-slate-300">
-            若第 3 年只達 SOM 的一半（約 1,150 台），累計毛利仍為正，但無法支撐獨立團隊——這也是建議平台化的原因。
+            若第 3 年只達 SOM 的一半（約 870 台），累計毛利仍為正，但無法支撐獨立團隊——這也是建議平台化的原因。
           </Card>
         </div>
       </div>
@@ -338,9 +342,9 @@ function Forecast() {
 function Risks() {
   const R = [
     ["認證時程延誤", "高", "60601-1／EMC 送件排隊，量產延後一季", "EVT 即做預測試；選用已認證醫療電源與面板"],
-    ["零組件漲價", "高", "記憶體、面板報價波動；4 kV 隔離與抗菌外殼加入後，緩衝只剩 $0.5（0.04 pt）", "與面板廠簽年度價；必要時改 MSRP 或下修規格"],
+    ["零組件漲價", "高", "記憶體、面板報價波動；4 kV 隔離與抗菌外殼加入後，緩衝只剩 $0.5（0.04 pt）", "與面板廠簽年度價；必要時調整通路價或下修規格"],
     ["大廠降價反擊", "中", "醫療 IPC 大廠推出入門機種", "以 OOB＋臨床防呆軟體形成差異，不只拚價格"],
-    ["通路毛利衝突", "高", "SI 要求 15% 硬體利潤 → 毛利跌破 35%", "SI 硬體零加價、以服務費獲利；或另訂通路價"],
+    ["SI 加價失控", "高", "SI 加價超過約 30% → 終端價破 $1,500，與醫療大廠撞價", "通路價固定並公告建議終端價 $1,450；大型標案另議專案價（PM＋財務簽核）"],
     ["HIS 整合成本", "中", "各院 HIS 不同，整合工時吃掉利潤", "建立相容清單與 SDK；整合由 SI 收費"],
     ["法規定位", "中", "給藥防呆、禁忌比對可能被視為醫療軟體", "規則由院方維護、本機只顯示；早期諮詢法規顧問"],
   ];

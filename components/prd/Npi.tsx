@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Seg, SlideHeader } from "../ui";
 import Pcn from "./Pcn";
+import Gates from "./Gates";
 
 const STAGES = [
   {
@@ -58,7 +59,7 @@ const STAGES = [
 
 export default function Npi() {
   const [done, setDone] = useState<Record<string, boolean>>({});
-  const [view, setView] = useState<"dod" | "pcn">("dod");
+  const [view, setView] = useState<"dod" | "gates" | "pcn">("dod");
 
   return (
     <div className="flex h-full flex-col">
@@ -73,11 +74,14 @@ export default function Npi() {
           onChange={setView}
           options={[
             { id: "dod", label: "EVT／DVT／PVT 出關標準" },
-            { id: "pcn", label: "關鍵零組件缺料與 PCN 應變" },
+            { id: "gates", label: "EVT → DVT → PVT → MP 關卡與 Second Source" },
+            { id: "pcn", label: "缺料情境演練（觸控 IC）" },
           ]}
         />
       </div>
-      {view === "pcn" ? (
+      {view === "gates" ? (
+        <Gates />
+      ) : view === "pcn" ? (
         <Pcn />
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-3 gap-5">
