@@ -13,6 +13,7 @@ const ROWS = [
   { item: "記憶體", drop: "標配 16 GB", pick: "8 GB 標配＋16 GB 選配", why: "HIS kiosk 目標用量 < 5 GB（EVT 驗證）；需要者選配，毛利更高", delta: "−$22", tone: "green" },
   { item: "緊急燈號", drop: "外掛 360° 警示燈塔", pick: "前框上緣 RGB LED 燈條（紅／藍／黃／綠）", why: "燈塔需額外支架與佈線，推車撞擊易損；燈條整合在機身只增加 $6，走廊遠處即可辨識全區最嚴重狀態", delta: "+$6", tone: "amber" },
   { item: "換班身分辨識", drop: "標配相機＋人臉辨識", pick: "前置掃描相機選配（只解碼 QR／條碼，不錄影、無麥克風）；基礎款用工號＋PIN", why: "標配相機每台 +$9 會讓 COGS 超過 $747.5 紅線；人臉辨識涉及生物特徵個資，院方審查成本高。選配相機也能掃病人手圈，與條碼模組互補", delta: "±$0", tone: "slate" },
+  { item: "醫療安規強化", drop: "沿用 1.5 kV 隔離、一般烤漆", pick: "COM／LAN 升級 4 kV 隔離＋醫療級抗菌外殼（ISO 22196）", why: "醫院標案常把隔離 I/O 與抗菌外殼列為資格條件，缺了就進不了評選。代價是吃掉剩餘的毛利緩衝：COGS $741 → $747，離紅線只剩 $0.5，因此基礎款不開放折扣", delta: "+$6", tone: "amber" },
   { item: "備援電力", drop: "內建電池 UPS", pick: "DC-UPS 外掛選配", why: "內建電池需 IEC 62133 認證且 2–3 年要換，違背 5 年長供貨承諾", delta: "−$60", tone: "green" },
 ] as const;
 
@@ -35,6 +36,8 @@ const BOM = [
   ["熱導管／鰭片", 20],
   ["線材／喇叭／ALS／清潔鍵", 24],
   ["LED 狀態燈條（RGB）", 6],
+  ["4 kV 隔離 I/O（COM＋LAN×2）", 4],
+  ["抗菌塗料（銀離子，烤漆差價）", 2],
   ["Win 11 IoT LTSC 授權", 48],
   ["包材／配件", 10],
   ["組裝／燒機／測試", 24],
@@ -50,10 +53,13 @@ const OPTIONS = [
   { id: "cart", name: "推車快拆套件", price: 59, cost: 24 },
   { id: "war", name: "保固延長 3 → 5 年", price: 99, cost: 38 },
   { id: "cam", name: "前置掃描相機（換班／手圈）", price: 39, cost: 11 },
+  { id: "bat", name: "熱插拔雙電池（推車用，99 Wh ×2）", price: 189, cost: 92 },
 ];
 
 const BASE_PRICE = 1150;
 const BASE_COST = BOM.reduce((s, [, v]) => s + v, 0);
+/** 基礎款折扣授權上限（%）：COGS $747 時理論上限僅 0.07%，政策上定為 0 */
+const DISC_MAX = 0;
 
 export default function Tradeoff() {
   const [tab, setTab] = useState<"bom" | "calc">("calc");
@@ -75,7 +81,7 @@ export default function Tradeoff() {
         title="不做什麼（Non-Goals）與毛利取捨表"
         sub="高階 PM 最值錢的是拒絕需求的能力。每一列：業務／客戶許願 → 最終 PRD 決策 → 為什麼。點擊列展開取捨原因。"
       />
-      <div className="flex min-h-0 flex-1 gap-6">
+      <div className="flex min-h-0 flex-1 items-start gap-6">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <Card className="overflow-hidden">
             <div className="grid grid-cols-[84px_1fr_1.3fr_64px] gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-2 text-[11px] text-slate-500">
@@ -88,7 +94,7 @@ export default function Tradeoff() {
               <button
                 key={r.item}
                 onClick={() => setOpen(open === i ? null : i)}
-                className={`block w-full border-b border-white/5 px-4 py-2.5 text-left transition last:border-0 hover:bg-white/[0.03] ${
+                className={`block w-full border-b border-white/5 px-4 py-2 text-left transition last:border-0 hover:bg-white/[0.03] ${
                   open === i ? "bg-cyan-500/[0.06]" : ""
                 }`}
               >
@@ -181,7 +187,7 @@ export default function Tradeoff() {
               <div className="mt-3 px-2">
                 <div className="flex justify-between text-xs text-slate-400">
                   <span>業務折扣</span>
-                  <span className={`font-mono ${disc > 0.8 ? "text-amber-300" : "text-slate-200"}`}>{disc}%</span>
+                  <span className={`font-mono ${disc > DISC_MAX ? "text-amber-300" : "text-slate-200"}`}>{disc}%</span>
                 </div>
                 <input
                   type="range"
@@ -215,8 +221,8 @@ export default function Tradeoff() {
                   <span className={`font-mono text-2xl font-semibold ${ok ? "text-emerald-300" : "text-red-300"}`}>
                     {gm.toFixed(1)}%
                   </span>
-                  <span className={`text-xs ${ok ? (disc > 0.8 ? "text-amber-300" : "text-emerald-300") : "text-red-300"}`}>
-                    {!ok ? "✕ 低於紅線，不可報價" : disc > 0.8 ? "⚠ 超過 0.8% 授權，需 PM＋財務簽核" : "✓ 業務可直接報價"}
+                  <span className={`text-xs ${ok ? (disc > DISC_MAX ? "text-amber-300" : "text-emerald-300") : "text-red-300"}`}>
+                    {!ok ? "✕ 低於紅線，不可報價" : disc > DISC_MAX ? "⚠ 基礎款不開放折扣，需 PM＋財務簽核" : "✓ 業務可直接報價"}
                   </span>
                 </div>
               </div>

@@ -33,17 +33,18 @@ const OPTS = [
   { n: "推車套件", p: 59, c: 24, rate: 30 },
   { n: "前置掃描相機", p: 39, c: 11, rate: 25 },
   { n: "DC-UPS", p: 79, c: 41, rate: 20 },
+  { n: "熱插拔雙電池", p: 189, c: 92, rate: 15 },
 ];
 
 const MSRP = 1150;
-const COGS = 741;
+const COGS = 747;
 
 export default function Pricing() {
   const [channel, setChannel] = useState(0); // 通路（SI）毛利 %
   const [attach, setAttach] = useState(100); // 選配搭售率縮放 %
   const optRev = OPTS.reduce((s, o) => s + (o.p * o.rate * attach) / 10000, 0);
   const optCost = OPTS.reduce((s, o) => s + (o.c * o.rate * attach) / 10000, 0);
-  const net = (MSRP * 0.992 + optRev) * (1 - channel / 100);
+  const net = (MSRP + optRev) * (1 - channel / 100);
   const cost = COGS + optCost;
   const gm = ((net - cost) / net) * 100;
   const ok = gm >= 35;
@@ -109,7 +110,7 @@ export default function Pricing() {
 
         <Card className="flex w-[400px] shrink-0 flex-col p-4">
           <div className="text-[14px] font-medium text-white">通路 × 選配 → 混合毛利率</div>
-          <div className="mt-1 text-[11.5px] text-slate-500">基礎款 MSRP $1,150（含 0.8% 折扣）、COGS $741</div>
+          <div className="mt-1 text-[11.5px] text-slate-500">基礎款 MSRP $1,150（不折扣）、COGS $747</div>
           <label className="mt-3 block">
             <div className="flex justify-between text-[12.5px] text-slate-400">
               <span>通路（SI）硬體毛利</span>
@@ -150,7 +151,7 @@ export default function Pricing() {
             </div>
           </div>
           <div className="mt-2 text-[11.5px] leading-relaxed text-amber-200/90">
-            關鍵發現：直銷＋預估搭售率約 38.5%；SI 若要 15% 硬體利潤，毛利掉到約 28%。結論是 SI 硬體零加價、改收整合服務費。
+            關鍵發現：直銷＋預估搭售率約 38.7%；SI 若要 15% 硬體利潤，毛利掉到約 28%。結論是 SI 硬體零加價、改收整合服務費。
           </div>
         </Card>
       </div>

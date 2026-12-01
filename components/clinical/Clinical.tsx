@@ -187,6 +187,14 @@ export default function Clinical() {
             </button>
           ))}
         </div>
+        <span
+          className={`shrink-0 rounded-lg px-3 py-1 text-[13px] leading-tight ${T.chip}`}
+          title="MedTouch-215 是執行醫院 HIS／NIS 與 eMAR 的終端一體機；生命徵象由中央監視系統經 HL7 拋轉，本機不接 ECG 導線、不屬生理監視器"
+        >
+          NIS／eMAR 終端
+          <br />
+          生命徵象：HL7 拋轉 · 非監視器
+        </span>
       </div>
 
       <div className="flex min-h-0 flex-1 gap-5 p-5">
@@ -330,7 +338,10 @@ export default function Clinical() {
                 ☎ 撥打
               </button>
             </div>
-            <div className="mt-2 grid grid-cols-5 gap-3">
+            <div className={`mt-2 text-[13px] ${T.sub}`}>
+              生命徵象來源：床邊生理監視器 → 中央監視系統 → HL7 拋轉至 NIS（本機唯讀顯示，不接導線、不做診斷）
+            </div>
+            <div className="mt-1 grid grid-cols-5 gap-3">
               {[
                 ["HR", bed.hr, "bpm"],
                 ["SpO₂", bed.spo2, "%"],

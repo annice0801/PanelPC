@@ -92,7 +92,7 @@ export default function SalesKit() {
         <Card className="border-red-500/30 bg-red-500/[0.04] p-4">
           <div className="text-sm font-medium text-red-200">報價紅線（業務必讀）</div>
           <ul className="mt-2 space-y-1.5 text-[13px] text-slate-300">
-            <li>• 基礎款折扣 ≤ 0.8%，超過需 PM＋財務簽核</li>
+            <li>• 基礎款不開放折扣（毛利緩衝僅 $0.5）；議價改用選配組合或延長保固讓利，例外需 PM＋財務簽核</li>
             <li>• 毛利 &lt; 35% 一律不可報價</li>
             <li>• 量大不降基礎價，改給選配折扣（選配毛利 ≥ 48%）</li>
             <li>• 不承諾未列入規格的客製（獨顯、擴充槽、內建電池）</li>

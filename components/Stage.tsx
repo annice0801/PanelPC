@@ -1,7 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { bedLight, CLEAN_S, DeviceProvider, LIGHT_LABEL, LIGHT_ORDER, LUX_HOLD_S, NIGHT_LUX, RING_S, UNDO_S, mmss, useDevice, type Light } from "./device";
+import {
+  bedLight,
+  CLEAN_S,
+  DeviceProvider,
+  LIGHT_LABEL,
+  LIGHT_ORDER,
+  LUX_HOLD_S,
+  NIGHT_LUX,
+  RING_S,
+  UNDO_S,
+  mmss,
+  useDevice,
+  type Light,
+} from "./device";
 import { useHold } from "./useHold";
 import Clinical from "./clinical/Clinical";
 import Fleet from "./mis/Fleet";
@@ -25,23 +38,105 @@ const TABS: { id: Tab; label: string; who: string }[] = [
   { id: "mrd", label: "MRD 市場需求", who: "內部" },
 ];
 
+const INTRO_H = 44;
+
 export default function Stage() {
   const [scale, setScale] = useState(0);
+  const [intro, setIntro] = useState(true);
   useEffect(() => {
-    const fit = () => setScale(Math.min(window.innerWidth / W, window.innerHeight / H));
+    const fit = () =>
+      setScale(
+        Math.min(
+          window.innerWidth / W,
+          (window.innerHeight - (intro ? INTRO_H : 0)) / H,
+        ),
+      );
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [intro]);
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-[#05080b]">
-      <div style={{ width: W * scale, height: H * scale, opacity: scale ? 1 : 0 }}>
-        <div style={{ width: W, height: H, transform: `scale(${scale})`, transformOrigin: "top left" }} className="relative">
-          <DeviceProvider>
-            <Device />
-          </DeviceProvider>
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#05080b]">
+      {intro ? (
+        <ContextBar onClose={() => setIntro(false)} />
+      ) : (
+        <button
+          onClick={() => setIntro(true)}
+          className="absolute left-3 top-2 z-10 rounded-full border border-white/15 bg-black/60 px-3 py-1 text-[12px] text-slate-300 hover:bg-white/10"
+        >
+          ⓘ 作品說明
+        </button>
+      )}
+      <div className="flex min-h-0 flex-1 items-center justify-center">
+        <div
+          style={{
+            width: W * scale,
+            height: H * scale,
+            opacity: scale ? 1 : 0,
+          }}
+        >
+          <div
+            style={{
+              width: W,
+              height: H,
+              transform: `scale(${scale})`,
+              transformOrigin: "top left",
+            }}
+            className="relative"
+          >
+            <DeviceProvider>
+              <Device />
+            </DeviceProvider>
+          </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** 作品導覽橫幅：讓審閱者 3 秒內知道這是 IPC 硬體的產品企劃，而不是醫院軟體 */
+function ContextBar({ onClose }: { onClose: () => void }) {
+  const go = (h: string) => {
+    history.replaceState(null, "", "#" + h);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  };
+  return (
+    <div
+      className="flex shrink-0 items-center gap-4 border-b border-cyan-400/20 bg-gradient-to-r from-cyan-950/80 to-slate-900/80 px-5 text-[14px] text-slate-200"
+      style={{ height: INTRO_H }}
+    >
+      <span className="shrink-0 rounded bg-cyan-400/15 px-2 py-0.5 font-mono text-[11px] tracking-wider text-cyan-300">
+        PORTFOLIO
+      </span>
+      <span className="min-w-0 truncate">
+        這是為
+        <b className="text-white">IPC Panel PC 產品線</b>
+        打造的軟硬整合商業與產品企劃：涵蓋 MRD 損益、PRD 規格取捨、OOB
+        遠端維運與臨床 HMI 互動原型。
+      </span>
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 text-[13px]">
+        {[
+          ["mrd0", "MRD 市場與損益"],
+          ["prd1", "PRD 規格取捨"],
+          ["fleet", "OOB 遠端維運"],
+          ["clinical", "臨床 HMI 原型"],
+        ].map(([h, l]) => (
+          <button
+            key={h}
+            onClick={() => go(h)}
+            className="rounded-md border border-white/15 px-2.5 py-1 hover:bg-white/10"
+          >
+            {l}
+          </button>
+        ))}
+        <button
+          onClick={onClose}
+          className="ml-1 rounded-md px-2 py-1 text-slate-400 hover:bg-white/10"
+          title="收合"
+        >
+          ✕
+        </button>
       </div>
     </div>
   );
@@ -75,13 +170,22 @@ function Device() {
       {/* 機框 */}
       <div
         className="absolute rounded-[40px] bg-gradient-to-b from-[#3a4552] to-[#1c232b] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
-        style={{ left: 30, top: 20, width: SCREEN_W + BEZEL * 2, height: SCREEN_H + BEZEL * 2 }}
+        style={{
+          left: 30,
+          top: 20,
+          width: SCREEN_W + BEZEL * 2,
+          height: SCREEN_H + BEZEL * 2,
+        }}
       >
         <LedBar />
         {/* 環境光感測器 */}
         <div className="absolute left-[200px] top-[11px] flex items-center gap-2">
-          <span className={`h-2 w-2 rounded-full ${d.night ? "bg-indigo-400/70" : "bg-slate-900"}`} />
-          <span className="font-mono text-[10px] tracking-widest text-slate-500">ALS</span>
+          <span
+            className={`h-2 w-2 rounded-full ${d.night ? "bg-indigo-400/70" : "bg-slate-900"}`}
+          />
+          <span className="font-mono text-[10px] tracking-widest text-slate-500">
+            ALS
+          </span>
         </div>
         <div className="absolute bottom-[9px] left-1/2 -translate-x-1/2 font-mono text-[11px] tracking-[0.3em] text-slate-500">
           MEDTOUCH-215
@@ -116,19 +220,28 @@ function Device() {
       </div>
 
       {/* 側邊實體清潔鍵 */}
-      <div className="absolute flex flex-col items-center gap-2" style={{ left: 30 + SCREEN_W + BEZEL * 2 - 2, top: 360 }}>
+      <div
+        className="absolute flex flex-col items-center gap-2"
+        style={{ left: 30 + SCREEN_W + BEZEL * 2 - 2, top: 360 }}
+      >
         <button
           onPointerDown={() => side.begin()}
           onPointerUp={() => {
-            if (side.cancel()) d.log("清潔鍵需長按 2 秒（短按不動作，避免誤觸）");
+            if (side.cancel())
+              d.log("清潔鍵需長按 2 秒（短按不動作，避免誤觸）");
           }}
           onPointerLeave={() => side.cancel()}
           className="relative h-[150px] w-[18px] overflow-hidden rounded-r-lg border border-l-0 border-white/20 bg-[#2a333d] hover:bg-[#34404c]"
           title="清潔鍵：長按 2 秒"
         >
-          <span className="absolute inset-x-0 bottom-0 bg-cyan-400/70" style={{ height: `${side.p * 100}%` }} />
+          <span
+            className="absolute inset-x-0 bottom-0 bg-cyan-400/70"
+            style={{ height: `${side.p * 100}%` }}
+          />
         </button>
-        <span className="text-[13px] text-slate-500 [writing-mode:vertical-rl]">清潔鍵 · 長按 2 秒</span>
+        <span className="text-[13px] text-slate-500 [writing-mode:vertical-rl]">
+          清潔鍵 · 長按 2 秒
+        </span>
       </div>
 
       <DemoBar />
@@ -136,11 +249,29 @@ function Device() {
   );
 }
 
-function Pane({ show, children }: { show: boolean; children: React.ReactNode }) {
-  return <div className={`absolute inset-0 ${show ? "" : "invisible"}`}>{children}</div>;
+function Pane({
+  show,
+  children,
+}: {
+  show: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`absolute inset-0 ${show ? "" : "invisible"}`}>
+      {children}
+    </div>
+  );
 }
 
-function TopBar({ tab, setTab, dark }: { tab: Tab; setTab: (t: Tab) => void; dark: boolean }) {
+function TopBar({
+  tab,
+  setTab,
+  dark,
+}: {
+  tab: Tab;
+  setTab: (t: Tab) => void;
+  dark: boolean;
+}) {
   const d = useDevice();
   return (
     <div
@@ -149,8 +280,12 @@ function TopBar({ tab, setTab, dark }: { tab: Tab; setTab: (t: Tab) => void; dar
       }`}
     >
       <div className="w-[220px]">
-        <div className="text-[20px] font-semibold tracking-tight">ICU-A 護理站</div>
-        <div className="text-[13px] text-slate-500">MedTouch-215 · 4 房 8 床</div>
+        <div className="text-[20px] font-semibold tracking-tight">
+          ICU-A 護理站
+        </div>
+        <div className="text-[13px] text-slate-500">
+          HIS／NIS 終端 · 4 房 8 床
+        </div>
       </div>
       <nav className="flex h-full items-end gap-1">
         {TABS.map((t) => (
@@ -173,7 +308,9 @@ function TopBar({ tab, setTab, dark }: { tab: Tab; setTab: (t: Tab) => void; dar
         ))}
       </nav>
       <div className="ml-auto flex items-center gap-6 text-[16px]">
-        <span className={`rounded-full px-3 py-1 text-[14px] ${d.night ? "bg-indigo-500/20 text-indigo-200" : "bg-amber-400/15 text-amber-200"}`}>
+        <span
+          className={`rounded-full px-3 py-1 text-[14px] ${d.night ? "bg-indigo-500/20 text-indigo-200" : "bg-amber-400/15 text-amber-200"}`}
+        >
           {d.night ? "☾ 夜間低藍光" : "☀ 日間"} · {d.lux} lux
         </span>
         <SyncBadge />
@@ -205,15 +342,26 @@ function CleanOverlay() {
       {d.alarm && (
         <div
           className={`absolute inset-x-0 top-0 flex h-[96px] items-center gap-4 px-8 text-[24px] font-semibold ${
-            d.alarm.level === "high" ? "bg-red-600 text-white" : "bg-amber-400 text-black"
+            d.alarm.level === "high"
+              ? "bg-red-600 text-white"
+              : "bg-amber-400 text-black"
           }`}
         >
           ▲ {d.alarm.bed} 床 · {d.alarm.msg}
-          <span className="ml-auto text-[18px] font-normal opacity-80">清潔鎖定中，解鎖後才能確認</span>
+          <span className="ml-auto text-[18px] font-normal opacity-80">
+            清潔鎖定中，解鎖後才能確認
+          </span>
         </div>
       )}
       <svg width={300} height={300} viewBox="0 0 300 300">
-        <circle cx={150} cy={150} r={R} fill="none" stroke="#123040" strokeWidth={16} />
+        <circle
+          cx={150}
+          cy={150}
+          r={R}
+          fill="none"
+          stroke="#123040"
+          strokeWidth={16}
+        />
         <circle
           cx={150}
           cy={150}
@@ -226,13 +374,26 @@ function CleanOverlay() {
           strokeDashoffset={L * (1 - frac)}
           transform="rotate(-90 150 150)"
         />
-        <text x={150} y={168} textAnchor="middle" fill="#fff" fontSize={64} fontFamily="monospace">
+        <text
+          x={150}
+          y={168}
+          textAnchor="middle"
+          fill="#fff"
+          fontSize={64}
+          fontFamily="monospace"
+        >
           {Math.ceil(d.cleanLeft)}
         </text>
       </svg>
-      <div className="mt-6 text-[40px] font-semibold text-white">清潔鎖定中 · 觸控已停用</div>
-      <div className="mt-3 text-[22px] text-slate-400">可放心擦拭螢幕，不會誤觸「給藥確認」或「呼叫鈴」</div>
-      <div className="mt-2 text-[18px] text-slate-500">倒數結束自動解鎖 · 再次長按側邊清潔鍵 2 秒可提前解鎖</div>
+      <div className="mt-6 text-[40px] font-semibold text-white">
+        清潔鎖定中 · 觸控已停用
+      </div>
+      <div className="mt-3 text-[22px] text-slate-400">
+        可放心擦拭螢幕，不會誤觸「給藥確認」或「呼叫鈴」
+      </div>
+      <div className="mt-2 text-[18px] text-slate-500">
+        倒數結束自動解鎖 · 再次長按側邊清潔鍵 2 秒可提前解鎖
+      </div>
     </div>
   );
 }
@@ -243,7 +404,12 @@ function DemoBar() {
   return (
     <div
       className="absolute flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.03] px-5 text-[15px] text-slate-300"
-      style={{ left: 30, top: 20 + SCREEN_H + BEZEL * 2 + 16, width: SCREEN_W + BEZEL * 2, height: 72 }}
+      style={{
+        left: 30,
+        top: 20 + SCREEN_H + BEZEL * 2 + 16,
+        width: SCREEN_W + BEZEL * 2,
+        height: 72,
+      }}
     >
       <span className="shrink-0 rounded bg-fuchsia-500/20 px-2 py-1 font-mono text-[12px] text-fuchsia-200">
         DEMO 情境控制（非產品畫面）
@@ -265,9 +431,15 @@ function DemoBar() {
             &lt; {NIGHT_LUX} lux {d.nightPending.toFixed(1)}/{LUX_HOLD_S}s
           </span>
         )}
-        {d.dayPending !== null && <span className="text-amber-300">回日間 {d.dayPending.toFixed(1)}/{LUX_HOLD_S}s</span>}
+        {d.dayPending !== null && (
+          <span className="text-amber-300">
+            回日間 {d.dayPending.toFixed(1)}/{LUX_HOLD_S}s
+          </span>
+        )}
       </label>
-      <Btn onClick={() => d.setLux(d.lux < 20 ? 320 : 8)}>{d.lux < 20 ? "開燈" : "關燈（8 lux）"}</Btn>
+      <Btn onClick={() => d.setLux(d.lux < 20 ? 320 : 8)}>
+        {d.lux < 20 ? "開燈" : "關燈（8 lux）"}
+      </Btn>
       <Btn tone="red" onClick={() => d.raiseAlarm("high")}>
         高優先警報
       </Btn>
@@ -279,8 +451,14 @@ function DemoBar() {
       <AccountBtn />
       <Btn
         onClick={async () => {
-          if (!d.canWrite) return window.alert("需以有寫入權限的帳號登入才能重置資料");
-          if (!window.confirm("重置示範資料？病人與用藥會回到初始狀態（已寫入的護理與稽核紀錄會保留在資料庫，但不再顯示）")) return;
+          if (!d.canWrite)
+            return window.alert("需以有寫入權限的帳號登入才能重置資料");
+          if (
+            !window.confirm(
+              "重置示範資料？病人與用藥會回到初始狀態（已寫入的護理與稽核紀錄會保留在資料庫，但不再顯示）",
+            )
+          )
+            return;
           await fetch("/api/ward", { method: "POST" }).catch(() => {});
           window.location.reload();
         }}
@@ -300,7 +478,15 @@ function DemoBar() {
   );
 }
 
-function Btn({ children, onClick, tone }: { children: React.ReactNode; onClick: () => void; tone?: "red" | "amber" }) {
+function Btn({
+  children,
+  onClick,
+  tone,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  tone?: "red" | "amber";
+}) {
   return (
     <button
       onClick={onClick}
@@ -320,7 +506,16 @@ function Btn({ children, onClick, tone }: { children: React.ReactNode; onClick: 
 /** 機身上緣 LED 狀態燈條：走廊遠處也看得到，顯示全區最嚴重的燈號 */
 function LedBar() {
   const d = useDevice();
-  const lights: Light[] = ["801-1", "801-2", "802-1", "802-2", "803-1", "805-1", "805-2", "805-3"].map((b) => bedLight(d, b, false));
+  const lights: Light[] = [
+    "801-1",
+    "801-2",
+    "802-1",
+    "802-2",
+    "803-1",
+    "805-1",
+    "805-2",
+    "805-3",
+  ].map((b) => bedLight(d, b, false));
   const top = LIGHT_ORDER.find((l) => lights.includes(l)) ?? "green";
   const C: Record<Light, string> = {
     red: "bg-red-500 shadow-[0_0_24px_6px_rgba(239,68,68,0.8)] animate-pulse",
@@ -330,9 +525,15 @@ function LedBar() {
   };
   return (
     <div className="absolute left-1/2 top-[9px] flex -translate-x-1/2 items-center gap-3">
-      <span className="font-mono text-[10px] tracking-widest text-slate-500">LED</span>
-      <span className={`h-[10px] w-[360px] rounded-full ${C[top]} ${d.night ? "opacity-50" : ""}`} />
-      <span className="w-[80px] text-[11px] text-slate-400">{LIGHT_LABEL[top]}</span>
+      <span className="font-mono text-[10px] tracking-widest text-slate-500">
+        LED
+      </span>
+      <span
+        className={`h-[10px] w-[360px] rounded-full ${C[top]} ${d.night ? "opacity-50" : ""}`}
+      />
+      <span className="w-[80px] text-[11px] text-slate-400">
+        {LIGHT_LABEL[top]}
+      </span>
     </div>
   );
 }
@@ -343,13 +544,25 @@ function CallPanel() {
   const p = d.page!;
   const ring = d.elapsed - p.ringSince;
   const head: Record<string, { t: string; c: string }> = {
-    undo: { t: `${Math.ceil(Math.max(0, p.undoUntil - d.elapsed))} 秒後通報值班醫師`, c: "bg-red-600" },
+    undo: {
+      t: `${Math.ceil(Math.max(0, p.undoUntil - d.elapsed))} 秒後通報值班醫師`,
+      c: "bg-red-600",
+    },
     calling: { t: `撥號中 · ${p.doctor.name}`, c: "bg-blue-700" },
     backup: { t: `改撥二線 · ${p.doctor.name}`, c: "bg-orange-600" },
-    answered: { t: `✓ ${p.doctor.name} 已接聽 · 3 分鐘內到床邊`, c: "bg-emerald-600" },
+    answered: {
+      t: `✓ ${p.doctor.name} 已接聽 · 3 分鐘內到床邊`,
+      c: "bg-emerald-600",
+    },
     rrt: { t: "二線未接 · 已啟動快速反應小組（RRT）", c: "bg-red-700" },
-    failed: { t: `自動撥號失敗 · 請立即用護理站電話撥 ${p.doctor.ext}`, c: "bg-red-700" },
-    code: { t: `CODE BLUE · ${p.bed} 床 · 已全院廣播`, c: "bg-red-700 animate-pulse" },
+    failed: {
+      t: `自動撥號失敗 · 請立即用護理站電話撥 ${p.doctor.ext}`,
+      c: "bg-red-700",
+    },
+    code: {
+      t: `CODE BLUE · ${p.bed} 床 · 已全院廣播`,
+      c: "bg-red-700 animate-pulse",
+    },
   };
   const H = head[p.stage];
   const sent = p.stage !== "undo";
@@ -361,20 +574,34 @@ function CallPanel() {
           {p.bed} 床緊急通報{p.auto ? "（警報 4 分鐘無人確認，自動升級）" : ""}
         </div>
         <div className="text-[24px] font-semibold leading-tight">{H.t}</div>
-        {p.stage === "failed" && <div className="mt-1 font-mono text-[48px] font-bold">☎ {p.doctor.ext}</div>}
+        {p.stage === "failed" && (
+          <div className="mt-1 font-mono text-[48px] font-bold">
+            ☎ {p.doctor.ext}
+          </div>
+        )}
       </div>
       <div className="space-y-2 px-6 py-4 text-[17px]">
         <Ch ok={sent}>護理站中央主機：顯示 {p.bed} 床緊急事件</Ch>
         <Ch ok={sent}>醫師手機推播：附 ISBAR 摘要</Ch>
-        <Ch ok={p.stage === "answered" ? true : p.stage === "failed" ? false : null}>
+        <Ch
+          ok={
+            p.stage === "answered" ? true : p.stage === "failed" ? false : null
+          }
+        >
           電話：{p.doctor.name} 分機 {p.doctor.ext}
-          {(p.stage === "calling" || p.stage === "backup") && ` · 響鈴 ${mmss(ring)} / 0:${RING_S}`}
+          {(p.stage === "calling" || p.stage === "backup") &&
+            ` · 響鈴 ${mmss(ring)} / 0:${RING_S}`}
         </Ch>
-        <div className="rounded-xl bg-white/5 px-3 py-2 text-[14px] leading-relaxed text-slate-400">{p.summary}</div>
+        <div className="rounded-xl bg-white/5 px-3 py-2 text-[14px] leading-relaxed text-slate-400">
+          {p.summary}
+        </div>
       </div>
       <div className="flex gap-3 px-6 pb-5">
         {p.stage === "undo" && (
-          <button onClick={d.cancelPage} className="h-[72px] flex-1 rounded-2xl border-2 border-white/40 text-[20px] font-semibold">
+          <button
+            onClick={d.cancelPage}
+            className="h-[72px] flex-1 rounded-2xl border-2 border-white/40 text-[20px] font-semibold"
+          >
             取消（{UNDO_S} 秒內，防誤撥）
           </button>
         )}
@@ -386,7 +613,10 @@ function CallPanel() {
           </>
         )}
         {terminal && (
-          <button onClick={d.closePage} className="h-[64px] flex-1 rounded-2xl bg-white/10 text-[18px] font-semibold hover:bg-white/20">
+          <button
+            onClick={d.closePage}
+            className="h-[64px] flex-1 rounded-2xl bg-white/10 text-[18px] font-semibold hover:bg-white/20"
+          >
             醫師已到床邊 · 結束通報
           </button>
         )}
@@ -395,10 +625,18 @@ function CallPanel() {
   );
 }
 
-function Ch({ ok, children }: { ok: boolean | null; children: React.ReactNode }) {
+function Ch({
+  ok,
+  children,
+}: {
+  ok: boolean | null;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex items-center gap-3">
-      <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[14px] ${ok === true ? "bg-emerald-500 text-black" : ok === false ? "bg-red-500" : "bg-white/15"}`}>
+      <span
+        className={`flex h-7 w-7 items-center justify-center rounded-full text-[14px] ${ok === true ? "bg-emerald-500 text-black" : ok === false ? "bg-red-500" : "bg-white/15"}`}
+      >
         {ok === true ? "✓" : ok === false ? "✕" : "…"}
       </span>
       <span>{children}</span>
@@ -406,9 +644,18 @@ function Ch({ ok, children }: { ok: boolean | null; children: React.ReactNode })
   );
 }
 
-function Demo({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+function Demo({
+  children,
+  onClick,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+}) {
   return (
-    <button onClick={onClick} className="h-[60px] flex-1 rounded-xl border border-fuchsia-400/60 bg-fuchsia-500/10 text-[15px] text-fuchsia-200">
+    <button
+      onClick={onClick}
+      className="h-[60px] flex-1 rounded-xl border border-fuchsia-400/60 bg-fuchsia-500/10 text-[15px] text-fuchsia-200"
+    >
       （DEMO）{children}
     </button>
   );
@@ -416,7 +663,8 @@ function Demo({ children, onClick }: { children: React.ReactNode; onClick: () =>
 
 function SyncBadge() {
   const { sync, canWrite, accountReady } = useDevice();
-  if (accountReady && !canWrite && sync !== "offline") return <span className="text-amber-300">◌ 訪客模式：不存檔</span>;
+  if (accountReady && !canWrite && sync !== "offline")
+    return <span className="text-amber-300">◌ 訪客模式：不存檔</span>;
   const M = {
     loading: ["text-slate-400", "○ 讀取資料庫…"],
     saved: ["text-emerald-400", "● 已存檔"],
@@ -431,7 +679,9 @@ function SyncBadge() {
 function AccountBtn() {
   const d = useDevice();
   const [err] = useState(() =>
-    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("login_error"),
+    typeof window === "undefined"
+      ? null
+      : new URLSearchParams(window.location.search).get("login_error"),
   );
   if (!d.accountReady) return null;
   if (!d.account)
@@ -452,10 +702,13 @@ function AccountBtn() {
       }}
       title={d.account.email}
       className={`shrink-0 rounded-lg border px-3 py-2 text-[14px] ${
-        d.account.canWrite ? "border-emerald-400/40 text-emerald-200" : "border-amber-400/40 text-amber-200"
+        d.account.canWrite
+          ? "border-emerald-400/40 text-emerald-200"
+          : "border-amber-400/40 text-amber-200"
       } hover:bg-white/10`}
     >
-      {d.account.name || d.account.email}（{d.account.canWrite ? "可存檔" : "唯讀"}）· 登出
+      {d.account.name || d.account.email}（
+      {d.account.canWrite ? "可存檔" : "唯讀"}）· 登出
     </button>
   );
 }

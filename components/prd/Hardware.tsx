@@ -41,7 +41,7 @@ const GROUPS: { id: string; label: string; owner: string; rows: Row[] }[] = [
     label: "散熱與環境",
     owner: "ME · EE",
     rows: [
-      ["散熱架構", "無風扇全密閉；壓鑄鋁後殼兼散熱器＋熱導管直貼 CPU", "熱模擬＋實機熱電偶"],
+      ["散熱架構", "全機無風扇（Fanless）全密閉；壓鑄鋁後殼兼散熱器＋熱導管直貼 CPU", "熱模擬＋實機熱電偶"],
       ["工作環境", "0–40°C，10–90% RH 不凝結；儲存 −20–60°C", "溫濕度循環箱"],
       ["降頻門檻", "40°C 環境滿載 4 小時：不降至基頻以下，Tj ≤ 95°C", "Prime95＋3D 負載"],
       ["表面溫度", "可觸及外殼 ≤ 48°C（以 IEC 60601-1 長時間接觸限值保守設計）", "熱電偶 9 點"],
@@ -59,6 +59,7 @@ const GROUPS: { id: string; label: string; owner: string; rows: Row[] }[] = [
       ["耐化學", "75% 醫用酒精、次氯酸鈉擦拭布：500 g 壓力來回 5,000 次，塗層無剝落、無滲液", "擦拭機＋水接觸角 ≥ 100°"],
       ["實體按鍵", "機身右側實體「清潔鍵」：長按 2 秒 → 觸控鎖定 30 秒（倒數環）", "按鍵壽命 100,000 次"],
       ["安裝", "VESA 75/100（M4）、推車快拆套件選配；整機 ≤ 6.5 kg", "拉拔／扭力測試"],
+      ["抗菌外殼", "醫療級抗菌外殼（Antibacterial Housing）：前框與後殼塗料添加銀離子抗菌劑，對大腸桿菌、金黃色葡萄球菌抗菌活性值 R ≥ 2.0（99%）", "ISO 22196／JIS Z 2801 第三方報告"],
       ["出線", "I/O 全部朝下，避免清潔液沿線流入；線材固定扣", "—"],
     ],
   },
@@ -71,8 +72,9 @@ const GROUPS: { id: string; label: string; owner: string; rows: Row[] }[] = [
       ["功耗", "典型 22 W、最大 45 W", "功率計"],
       ["安規", "IEC / UL 60601-1 Ed.3.2；EMC IEC 60601-1-2 Ed.4.1", "第三方實驗室"],
       ["漏電流", "接觸電流 正常 ≤ 100 µA／單一故障 ≤ 500 µA", "漏電流測試儀"],
-      ["隔離", "LAN 與 COM 埠 1.5 kV 隔離；等電位接地端子", "耐壓測試"],
-      ["法規定位", "資訊顯示用，非主要警報系統，不取代生理監視器", "標示＋使用手冊"],
+      ["隔離式 I/O", "隔離式 COM／LAN 埠（Isolated I/O）：4 kV 隔離防護，阻斷接地迴路與醫療儀器漏電流互相干擾；等電位接地端子", "耐壓測試 4 kVac × 60 秒"],
+      ["法規定位", "執行 HIS／NIS／eMAR 的資訊終端（非醫療器材或第一等級）；生命徵象由中央系統 HL7 拋轉，不接導線、不做診斷，因此不需走第二等級生理監視器的查驗登記", "標示＋使用手冊＋法規評估"],
+      ["熱插拔電池（選配）", "推車機型專用：雙電池槽 Hot-Swappable，單顆 99 Wh（符合空運 < 100 Wh）約 3 小時；換電池時另一顆持續供電，系統不關機", "熱插拔 500 次不斷電、UL 2054／IEC 62133"],
     ],
   },
   {
@@ -93,9 +95,9 @@ const GROUPS: { id: string; label: string; owner: string; rows: Row[] }[] = [
 const PORTS = [
   { id: "dc", label: "DC-IN", w: 40, note: "12 V DC 鎖定式接頭，防推車移動時鬆脫。" },
   { id: "gnd", label: "⏚", w: 22, note: "等電位接地端子（IEC 60601-1 要求），與醫療設備共地。" },
-  { id: "lan1", label: "LAN1", w: 36, note: "Intel i226 2.5 GbE，接院內 HIS 網段。1.5 kV 隔離。" },
+  { id: "lan1", label: "LAN1", w: 36, note: "Intel i226 2.5 GbE，接院內 HIS 網段。4 kV 隔離。" },
   { id: "lan2", label: "LAN2", w: 36, note: "Intel i226 2.5 GbE，接醫療設備網段＋OOB 管理（EC 側頻通道，OS 當機時仍可回應）。" },
-  { id: "com", label: "COM1", w: 46, note: "RS-232（DB9），Pin 9 可設定 5 V／12 V 供電，對接舊型醫療設備。1.5 kV 隔離。" },
+  { id: "com", label: "COM1", w: 46, note: "RS-232（DB9），Pin 9 可設定 5 V／12 V 供電，對接舊型醫療設備。4 kV 隔離，避免醫療儀器漏電流經訊號線互相干擾。" },
   { id: "hdmi", label: "HDMI", w: 38, note: "HDMI 1.4 外接，延伸至走廊叫號或第二戰情螢幕。" },
   { id: "usb3", label: "USB3 ×2", w: 52, note: "USB 3.2 Gen2 ×2，每埠 eFuse 限流 0.9 A，過流只斷單埠。" },
   { id: "usb2", label: "USB2 ×2", w: 52, note: "USB 2.0 ×2，每埠 eFuse 限流 0.5 A；受 VID/PID 白名單管控。" },
@@ -120,7 +122,7 @@ export default function Hardware() {
         title="硬體與機構關鍵規格"
         sub="每一列都附「驗收方法」，EE/ME 以此列為 EVT 測試計畫的起點。"
       />
-      <div className="flex min-h-0 flex-1 gap-6">
+      <div className="flex min-h-0 flex-1 items-start gap-6">
         <div className="flex min-w-0 flex-1 flex-col">
           <div className="flex gap-1.5">
             {GROUPS.map((x) => (
@@ -201,14 +203,15 @@ export default function Hardware() {
             <div className="mt-1 text-[13px] leading-relaxed text-slate-200">{p.note}</div>
           </div>
 
-          <div className="mt-auto grid grid-cols-3 gap-2 pt-4 text-center">
+          <div className="mt-3 grid grid-cols-4 gap-2 text-center">
             {[
               ["IP65", "前面板"],
-              ["0 dB", "無風扇"],
-              ["≤ 6.5 kg", "VESA 75/100"],
+              ["0 dB", "無風扇 Fanless"],
+              ["抗菌", "ISO 22196"],
+              ["4 kV", "隔離 I/O"],
             ].map(([a, b]) => (
               <div key={a} className="rounded-lg bg-black/30 py-2">
-                <div className="font-mono text-lg text-white">{a}</div>
+                <div className="font-mono text-base text-white">{a}</div>
                 <div className="text-[11px] text-slate-500">{b}</div>
               </div>
             ))}
